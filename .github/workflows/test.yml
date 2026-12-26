@@ -1,0 +1,66 @@
+name: Validate completion gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Run integration tests
+        run: node --test test.cjs
+      - name: Create fictional response
+        run: printf '%s\n' '{"entities":["a","b"]}' > response.json
+      - name: Normal stop passes syntax and termination checks
+        id: normal
+        uses: ./
+        with:
+          payload-path: response.json
+          provider: openai
+          finish-reason: stop
+          final-candidate-confirmed: 'true'
+      - name: Same valid JSON at output limit must fail
+        id: limited
+        continue-on-error: true
+        uses: ./
+        with:
+          payload-path: response.json
+          provider: openai
+          finish-reason: length
+          final-candidate-confirmed: 'true'
+      - name: Missing finish reason must fail
+        id: missing
+        continue-on-error: true
+        uses: ./
+        with:
+          payload-path: response.json
+          provider: openai
+          finish-reason: ''
+          final-candidate-confirmed: 'true'
+      - name: Assert actual action outputs and outcomes
+        env:
+          NORMAL: ${{ steps.normal.outputs.gate-pass }}
+          NORMAL_VERDICT: ${{ steps.normal.outputs.verdict }}
+          LIMITED: ${{ steps.limited.outputs.gate-pass }}
+          LIMITED_VERDICT: ${{ steps.limited.outputs.verdict }}
+          LIMITED_OUTCOME: ${{ steps.limited.outcome }}
+          MISSING: ${{ steps.missing.outputs.gate-pass }}
+          MISSING_VERDICT: ${{ steps.missing.outputs.verdict }}
+          MISSING_OUTCOME: ${{ steps.missing.outcome }}
+        run: |
+          test "$NORMAL" = true
+          test "$NORMAL_VERDICT" = VALID_JSON_STOP_REPORTED
+          test "$LIMITED" = false
+          test "$LIMITED_VERDICT" = LIMIT_REPORTED
+          test "$LIMITED_OUTCOME" = failure
+          test "$MISSING" = false
+          test "$MISSING_VERDICT" = COMPLETION_UNKNOWN
+          test "$MISSING_OUTCOME" = failure
