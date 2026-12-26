@@ -1,29 +1,106 @@
 # JSONLocal LLM Completion Gate
 
-**v0.1.0 release candidate.** A zero-dependency GitHub JavaScript Action to check the syntax and reported stop metadata of an extracted model response before CI consumes it.
+**[v0.1.0 released](https://github.com/jitender94136/llm-json-completion-gate/releases/tag/v0.1.0).** A zero-dependency GitHub JavaScript Action to check the syntax and reported stop metadata of an extracted model response before CI consumes it.
 
 A model can produce valid JSON even if it stops at its output limit. That should not silently enter a release, data pipeline, or agent handoff. This gate fails closed on a limit, continuation, filtering/refusal, tool workflow, malformed JSON, unsupported metadata, or unconfirmed final candidate. A pass is **not** proof of schema adherence or business completeness.
 
-Try the equivalent interactive synthetic examples before integrating: [JSONLocal LLM JSON Completion Checker](https://jsonlocal.com/llm-json-completion-checker). A scoped optional paid diagnostic is separate; the check itself is free and makes no API requests.
+Try the equivalent interactive synthetic examples before integrating: [one-click valid-at-limit fixture](https://jsonlocal.com/llm-json-completion-checker#example=limit-valid). A scoped optional paid diagnostic is separate; the check itself is free and makes no API requests.
 
-## Example after installation
+## Try it in a browser first
 
-The following example assumes this action is present in your checkout at `.github/actions/llm-completion-gate` and you have already captured a sanitized output file. The caller must obtain metadata from the same **final** provider candidate, not guess it.
+The same fictional JSON can be held when the provider reports an output limit and pass the narrow check when a final candidate reports a normal stop. There is no model API call. [Try the fixture](https://jsonlocal.com/llm-json-completion-checker#example=limit-valid) and switch to the normal-stop example.
+
+## Run a fictional CI smoke test
+
+[Install from GitHub Marketplace](https://github.com/marketplace/actions/jsonlocal-llm-completion-gate). In a **disposable public test repository**, add the following file at `.github/workflows/completion-smoke.yml`, then manually run it via Actions. It uses standard GitHub-hosted Ubuntu, no secrets, no model credits and one fictional file. It intentionally skips private repositories; check your runner/billing setup before running workflows elsewhere. Nothing is triggered automatically on push.
+
+The example pins the exact v0.1.0 commit. The assertions are adapted from the [successful release CI run](https://github.com/jitender94136/llm-json-completion-gate/actions/runs/51945763137), which exercised the local action at that same commit. The copy-paste remote-action variant below has not separately been executed.
 
 ```yaml
-- name: Check extracted model output
-  id: completion
-  uses: ./.github/actions/llm-completion-gate
-  with:
-    payload-path: fixtures/response.json
-    provider: openai
-    finish-reason: stop
-    final-candidate-confirmed: 'true'
-# For actual automated use, source both metadata fields from
-# the response-capture step, never hard-code the expected reason.
+name: JSONLocal fictional completion smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Create fictional response
+        run: printf '%s\n' '{"entities":["a","b"]}' > response.json
+      - name: Normal stop passes syntax and termination checks
+        id: normal
+        uses: jitender94136/llm-json-completion-gate@8e161776a1bb048fb1b6eb38106a683f42b38e19
+        with:
+          payload-path: response.json
+          provider: openai
+          finish-reason: stop
+          final-candidate-confirmed: 'true'
+      - name: Same valid JSON at output limit must fail
+        id: limited
+        continue-on-error: true
+        uses: jitender94136/llm-json-completion-gate@8e161776a1bb048fb1b6eb38106a683f42b38e19
+        with:
+          payload-path: response.json
+          provider: openai
+          finish-reason: length
+          final-candidate-confirmed: 'true'
+      - name: Missing finish reason must fail
+        id: missing
+        continue-on-error: true
+        uses: jitender94136/llm-json-completion-gate@8e161776a1bb048fb1b6eb38106a683f42b38e19
+        with:
+          payload-path: response.json
+          provider: openai
+          finish-reason: ''
+          final-candidate-confirmed: 'true'
+      - name: Assert actual action outputs and outcomes
+        env:
+          NORMAL: ${{ steps.normal.outputs.gate-pass }}
+          NORMAL_VERDICT: ${{ steps.normal.outputs.verdict }}
+          LIMITED: ${{ steps.limited.outputs.gate-pass }}
+          LIMITED_VERDICT: ${{ steps.limited.outputs.verdict }}
+          LIMITED_OUTCOME: ${{ steps.limited.outcome }}
+          MISSING: ${{ steps.missing.outputs.gate-pass }}
+          MISSING_VERDICT: ${{ steps.missing.outputs.verdict }}
+          MISSING_OUTCOME: ${{ steps.missing.outcome }}
+        run: |
+          test "$NORMAL" = true
+          test "$NORMAL_VERDICT" = VALID_JSON_STOP_REPORTED
+          test "$LIMITED" = false
+          test "$LIMITED_VERDICT" = LIMIT_REPORTED
+          test "$LIMITED_OUTCOME" = failure
+          test "$MISSING" = false
+          test "$MISSING_VERDICT" = COMPLETION_UNKNOWN
+          test "$MISSING_OUTCOME" = failure
 ```
 
-This synthetic example uses a file containing `{"entities":["a","b"]}`. Change only the provided reason from `stop` to `length` and the step fails even though the file is still valid JSON.
+A successful smoke-test job means the normal-stop fictional fixture passed, and the output-limit and missing-metadata fixtures were correctly rejected (even though all have the same valid JSON). It does not mean the JSON satisfies a business contract.
+
+## Integrate with an existing workflow
+
+Once your response-capture step writes a **sanitized extracted JSON value** to a workspace file, add the pinned action step. Replace the two expression names below with outputs from your own capture step; they are not supplied by this action.
+
+```yaml
+- name: Check extracted response
+  id: completion
+  uses: jitender94136/llm-json-completion-gate@8e161776a1bb048fb1b6eb38106a683f42b38e19 # v0.1.0
+  with:
+    payload-path: response.json
+    provider: openai
+    finish-reason: ${{ steps.capture.outputs['finish-reason'] }}
+    final-candidate-confirmed: ${{ steps.capture.outputs['final-candidate-confirmed'] }}
+```
+
+Both metadata fields must come from the **same final provider candidate**. Independently verify there is no refusal, tool/continuation request or incomplete candidate. Do not guess a stop reason from parse success or hard-code the fixture’s metadata in a production workflow. The action fails the step by default for held/rejected content. Only use the approved output after the gate passes **and** your own schema, business and human-review checks pass.
 
 ## Inputs and outputs
 
@@ -47,4 +124,4 @@ Relevant provider docs: [OpenAI Chat Completions](https://developers.openai.com/
 node --test test.cjs
 ```
 
-The action uses Node 24. The 36 integration tests passed locally; the release must also pass the GitHub-hosted CI test. The action is available under the MIT license. For a released version, pin the action to the verified commit SHA in your workflow. Once the v0.1.0 tag exists, use `jitender94136/llm-json-completion-gate@v0.1.0` instead of the local action path.
+The action uses Node 24. The 36 integration tests passed locally and the [release CI run](https://github.com/jitender94136/llm-json-completion-gate/actions/runs/51945763137) passed the actual action integration assertions. The action is available under the MIT license. Pin to the verified v0.1.0 commit SHA shown above. The release tag is unchanged.
