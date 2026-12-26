@@ -1,0 +1,30 @@
+name: JSONLocal LLM Completion Gate
+description: Check JSON syntax and provider stop metadata before downstream CI processing, without sending response content.
+author: JSONLocal
+branding:
+  icon: check-circle
+  color: orange
+inputs:
+  payload-path:
+    description: Workspace-relative UTF-8 file containing one extracted JSON value (not the raw provider envelope).
+    required: true
+  provider:
+    description: openai, claude, or gemini (Chat Completions, Messages, or generateContent).
+    required: true
+  finish-reason:
+    description: Exact reported final reason for the same candidate, not inferred from the text.
+    required: true
+  final-candidate-confirmed:
+    description: Set true only after verifying the final candidate and no separate refusal, tool call, or continuation.
+    required: false
+    default: 'false'
+outputs:
+  verdict:
+    description: Fixed machine-readable decision code.
+  syntax:
+    description: valid, invalid, empty, or not_checked.
+  gate-pass:
+    description: true only for valid JSON, recognized reported stop, and final-candidate confirmation (not business completeness).
+runs:
+  using: node24
+  main: index.cjs
