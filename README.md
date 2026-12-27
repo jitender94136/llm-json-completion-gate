@@ -10,6 +10,24 @@ Try the equivalent interactive synthetic examples before integrating: [one-click
 
 The same fictional JSON can be held when the provider reports an output limit and pass the narrow check when a final candidate reports a normal stop. There is no model API call. [Try the fixture](https://jsonlocal.com/llm-json-completion-checker#example=limit-valid) and switch to the normal-stop example.
 
+## Use the local Agent Skill
+
+The free [JSONLocal LLM Completion Check Agent Skill](skills/jsonlocal-llm-completion-check/SKILL.md) packages the same v0.1.0 diagnostic core with a bounded stdin-only Node.js CLI. It follows the [Agent Skills specification](https://agentskills.io/specification), requires no model API, dependency installation, or network to run, and does not change the released GitHub Action. Review the skill before enabling it in your agent. From the skill directory, try the fictional example in its instructions; production metadata must come from the actual final response. A pass is not proof of schema or business completeness.
+
+If you already use the [Skills CLI](https://www.skills.sh/docs/cli), discover the skill without installing it or reporting an install event:
+
+```sh
+npx skills add jitender94136/llm-json-completion-gate --list --no-telemetry
+```
+
+After reviewing the source, opt in to installation using your agent's normal setup and permissions:
+
+```sh
+npx skills add jitender94136/llm-json-completion-gate --skill jsonlocal-llm-completion-check --no-telemetry
+```
+
+The installer may download its own package and fetch this repository; the bundled checker itself runs locally without installation or network access. The `--no-telemetry` option is optional and respects the installer's documented privacy controls. Do not run either command if the user has not authorized the corresponding network or installation step.
+
 ## Run a fictional CI smoke test
 
 [Install from GitHub Marketplace](https://github.com/marketplace/actions/jsonlocal-llm-completion-gate). In a **disposable public test repository**, add the following file at `.github/workflows/completion-smoke.yml`, then manually run it via Actions. It uses standard GitHub-hosted Ubuntu, no secrets, no model credits and one fictional file. It intentionally skips private repositories; check your runner/billing setup before running workflows elsewhere. Nothing is triggered automatically on push.
