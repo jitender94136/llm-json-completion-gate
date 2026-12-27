@@ -17,6 +17,8 @@ jobs:
           persist-credentials: false
       - name: Run integration tests
         run: node --test test.cjs
+      - name: Run local Agent Skill tests
+        run: node --test tests/agent-skill.test.cjs
       - name: Create fictional response
         run: printf '%s\n' '{"entities":["a","b"]}' > response.json
       - name: Normal stop passes syntax and termination checks
