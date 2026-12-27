@@ -143,3 +143,38 @@ node --test test.cjs
 ```
 
 The action uses Node 24. The 36 integration tests passed locally and the [release CI run](https://github.com/jitender94136/llm-json-completion-gate/actions/runs/51945763137) passed the actual action integration assertions. The action is available under the MIT license. Pin to the verified v0.1.0 commit SHA shown above. The release tag is unchanged.
+
+## Agent plugin packages (self-hosted)
+
+The same [Agent Skill](skills/jsonlocal-llm-completion-check/SKILL.md) is bundled by the portable, Claude Code and Antigravity plugin manifests. No duplicate skill implementation, hooks, MCP servers or onboarding commands are added. Node.js 24 is required for the local checker; the skill does not make model calls or send payloads to JSONLocal.
+
+### Codex local marketplace
+
+After reviewing a local checkout of this repository, use the Codex CLI:
+
+```sh
+codex plugin marketplace add /absolute/path/to/llm-json-completion-gate
+codex plugin list --available --marketplace jsonlocal-tools
+codex plugin add jsonlocal-llm-completion@jsonlocal-tools
+codex plugin list --marketplace jsonlocal-tools
+```
+
+These commands were exercised with Codex CLI 0.172.0-alpha.2 in an isolated local configuration: the plugin installed and enabled successfully, all four installed skill files matched the source, and synthetic normal-stop, length-limit and missing-metadata cases produced the expected results. No authenticated model invocation or public directory listing was tested. See [Codex plugin packaging](https://developers.openai.com/plugins/build/plugins) for marketplace requirements and other supported clients.
+
+### Google Antigravity local plugin
+
+After reviewing a local checkout of this repository, use the Antigravity CLI:
+
+```sh
+agy plugin validate /absolute/path/to/llm-json-completion-gate
+agy plugin install /absolute/path/to/llm-json-completion-gate
+agy plugin list
+```
+
+The real Antigravity CLI 1.6.4 validated the multi-provider repository (only the expected shadowed portable manifest warning) and strictly validated a standalone package without findings. In a separate temporary local configuration, the standalone plugin installed and enabled one exact skill; synthetic Gemini STOP and MAX_TOKENS cases passed and held as expected. See [Antigravity plugin docs](https://antigravity.google/docs/build-plugins/). No authenticated model invocation or marketplace listing was tested.
+
+### Claude Code and portable package
+
+The root `plugin.json` is the portable skill-only package. The `.claude-plugin/` marketplace shares the existing `skills/` folder. Follow [Claude Code marketplace docs](https://code.claude.com/docs/en/plugins/create-marketplace) or [Claude custom skill ZIP docs](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) for local import. The Claude package structure, exact skill bytes and bundled CLI behavior were checked; native Claude import has not been verified. No official marketplace listing or partner status is claimed.
+
+The existing Action release tag and its pinned commit are unchanged. These package wrappers do not modify the Action or the skill scripts.

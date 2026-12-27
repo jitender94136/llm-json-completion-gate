@@ -1,0 +1,20 @@
+{
+  "name": "jsonlocal-tools",
+  "interface": {
+    "displayName": "JSONLocal Tools"
+  },
+  "plugins": [
+    {
+      "name": "jsonlocal-llm-completion",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

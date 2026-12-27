@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jsonlocal-llm-completion",
+  "version": "0.1.0",
+  "description": "Check extracted JSON and provider-reported completion metadata locally before downstream use. A normal stop is not proof of schema or business correctness.",
+  "author": {
+    "name": "JSONLocal",
+    "url": "https://jsonlocal.com"
+  },
+  "homepage": "https://jsonlocal.com/llm-json-completion-checker",
+  "repository": "https://github.com/jitender94136/llm-json-completion-gate",
+  "license": "MIT",
+  "keywords": [
+    "json",
+    "llm",
+    "testing",
+    "ci"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "JSONLocal LLM Completion",
+        "shortDescription": "Check LLM JSON completion",
+        "longDescription": "Diagnose extracted JSON syntax and actual provider-reported stop reasons before downstream use. Runs a bounded local Node.js check without model calls, API keys or network requests. A normal stop is not proof of completeness or correctness.",
+        "developerName": "JSONLocal",
+        "category": "Developer Tools",
+        "websiteURL": "https://jsonlocal.com/agent-tools",
+        "defaultPrompt": [
+          "Check a synthetic valid JSON response reported as length-limited. Explain why it should be held."
+        ],
+        "composerIcon": "./assets/agent-skill-logo.svg",
+        "logo": "./assets/agent-skill-logo.svg"
+      }
+    }
+  }
+}

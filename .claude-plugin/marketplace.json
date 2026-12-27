@@ -1,0 +1,14 @@
+{
+  "name": "jsonlocal-tools",
+  "description": "JSONLocal developer workflows",
+  "owner": {
+    "name": "JSONLocal"
+  },
+  "plugins": [
+    {
+      "name": "jsonlocal-llm-completion",
+      "source": "./",
+      "description": "Check extracted JSON and provider-reported completion metadata locally before downstream use. A normal stop is not proof of schema or business correctness."
+    }
+  ]
+}
