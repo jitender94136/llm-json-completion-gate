@@ -1,0 +1,24 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "jsonlocal-llm-completion",
+  "version": "0.1.0",
+  "description": "Check extracted JSON and provider-reported completion metadata locally before downstream use. A normal stop is not proof of schema or business correctness.",
+  "author": {
+    "name": "JSONLocal",
+    "url": "https://jsonlocal.com"
+  },
+  "homepage": "https://jsonlocal.com/llm-json-completion-checker",
+  "repository": "https://github.com/jitender94136/llm-json-completion-gate",
+  "license": "MIT",
+  "keywords": [
+    "json",
+    "llm",
+    "testing",
+    "ci"
+  ],
+  "displayName": "JSONLocal LLM Completion",
+  "logo": "assets/agent-skill-logo.svg",
+  "suggestedPrompts": [
+    "Check a synthetic valid JSON response reported as length-limited. Explain why it should be held."
+  ]
+}
